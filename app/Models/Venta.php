@@ -130,6 +130,86 @@ class Venta extends Model
     }
 
     /**
+     * Cantidad y nombre de cada producto o servicio de esta factura.
+     * Una factura puede traer varios; el total de la venta sigue siendo uno.
+     *
+     * @return array<int, string>
+     */
+    public function lineasProductosVendidos(): array
+    {
+        $lineas = [];
+
+        foreach ($this->detalleVentas as $detalle) {
+            $nombre = ($detalle->articulo && $detalle->articulo->nombre)
+                ? $detalle->articulo->nombre
+                : 'Producto no disponible';
+            $lineas[] = self::textoCantidad($detalle->cantidad).' '.$nombre;
+        }
+
+        return $lineas;
+    }
+
+    public function textoProductosVendidos(string $separador = ', '): string
+    {
+        $lineas = $this->lineasProductosVendidos();
+
+        return $lineas === [] ? 'Sin detalle' : implode($separador, $lineas);
+    }
+
+    /**
+     * Suma, por nombre, lo vendido en facturas activas.
+     * Las canceladas siguen viéndose en el listado, pero no entran en este total.
+     *
+     * @param iterable<Venta> $ventas
+     * @return array<int, array{nombre: string, cantidad: float, total: float}>
+     */
+    public static function resumenProductosVendidos($ventas): array
+    {
+        $agrupado = [];
+
+        foreach ($ventas as $venta) {
+            if (!$venta->estado) {
+                continue;
+            }
+
+            foreach ($venta->detalleVentas as $detalle) {
+                $nombre = ($detalle->articulo && $detalle->articulo->nombre)
+                    ? $detalle->articulo->nombre
+                    : 'Producto no disponible';
+
+                if (!isset($agrupado[$nombre])) {
+                    $agrupado[$nombre] = [
+                        'nombre' => $nombre,
+                        'cantidad' => 0.0,
+                        'total' => 0.0,
+                    ];
+                }
+
+                $agrupado[$nombre]['cantidad'] += (float) $detalle->cantidad;
+                $agrupado[$nombre]['total'] += (float) $detalle->sub_total;
+            }
+        }
+
+        $filas = array_values($agrupado);
+        usort($filas, function ($a, $b) {
+            return strcasecmp($a['nombre'], $b['nombre']);
+        });
+
+        return $filas;
+    }
+
+    public static function textoCantidad($cantidad): string
+    {
+        $numero = (float) $cantidad;
+
+        if (abs($numero - round($numero)) < 0.0001) {
+            return (string) (int) round($numero);
+        }
+
+        return rtrim(rtrim(number_format($numero, 2, '.', ''), '0'), '.');
+    }
+
+    /**
      * Accessor para calcular el total de la venta
      */
     public function getTotalAttribute()

@@ -47,6 +47,7 @@
             border: 1px solid #ddd;
             padding: 6px;
             font-size: 11px;
+            vertical-align: top;
         }
         th {
             background-color: #f2f2f2;
@@ -80,6 +81,10 @@
         .total-row {
             background-color: #e9ecef;
             font-weight: bold;
+        }
+        .productos {
+            font-size: 10px;
+            line-height: 1.35;
         }
         .footer {
             margin-top: 30px;
@@ -200,18 +205,44 @@
         </table>
     </div>
 
+    @if(!empty($resumen['productos_vendidos']))
+    <div class="summary">
+        <h3>Productos y servicios vendidos</h3>
+        <p style="margin: 0 0 8px; font-size: 11px;">Solo facturas activas. Si una factura lleva varios, aquí se suman por producto.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto / servicio</th>
+                    <th width="15%" class="text-right">Cantidad</th>
+                    <th width="20%" class="text-right">Importe</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($resumen['productos_vendidos'] as $producto)
+                    <tr>
+                        <td>{{ $producto['nombre'] }}</td>
+                        <td class="text-right">{{ \App\Models\Venta::textoCantidad($producto['cantidad']) }}</td>
+                        <td class="text-right">{{ $config->currency_simbol }}{{ number_format($producto['total'], 2) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    @endif
+
     <table>
         <thead>
             <tr>
-                <th width="5%">ID</th>
+                <th width="4%">ID</th>
                 <th width="8%">Fecha</th>
-                <th width="12%">Factura</th>
+                <th width="10%">Factura</th>
                 <th width="13%">Cliente</th>
-                <th width="10%">Departamento</th>
+                <th width="9%">Departamento</th>
+                <th width="20%">Productos / servicios</th>
                 <th width="10%">Vendedor</th>
                 <th width="7%">Estado</th>
-                <th width="10%">Pago</th>
-                <th width="10%" class="text-right">Total</th>
+                <th width="8%">Pago</th>
+                <th width="11%" class="text-right">Total</th>
             </tr>
         </thead>
         <tbody>
@@ -230,6 +261,13 @@
                         @endif
                     </td>
                     <td>{{ \App\Models\Venta::etiquetaDepartamento($venta->tipo_venta) }}</td>
+                    <td class="productos">
+                        @forelse($venta->lineasProductosVendidos() as $linea)
+                            {{ $linea }}@if(!$loop->last)<br>@endif
+                        @empty
+                            Sin detalle
+                        @endforelse
+                    </td>
                     <td>{{ $venta->usuario->name }}</td>
                     <td>
                         @if($venta->estado)
@@ -253,17 +291,17 @@
         </tbody>
         <tfoot>
             <tr class="total-row">
-                <td colspan="8" class="text-right"><strong>TOTAL VENTAS:</strong></td>
+                <td colspan="9" class="text-right"><strong>TOTAL VENTAS:</strong></td>
                 <td class="text-right">{{ $config->currency_simbol }}{{ number_format($resumen['total_ventas'], 2) }}</td>
             </tr>
             @if(Auth::user()->role_as != 1)
                 <tr class="total-row">
-                    <td colspan="8" class="text-right"><strong>TOTAL GANANCIAS:</strong></td>
+                    <td colspan="9" class="text-right"><strong>TOTAL GANANCIAS:</strong></td>
                     <td class="text-right">{{ $config->currency_simbol }}{{ number_format($resumen['total_ganancia_neta'], 2) }}</td>
                 </tr>
                 @if(isset($filters['iva']) && $filters['iva'] != '')
                 <tr class="total-row">
-                    <td colspan="8" class="text-right"><strong>GANANCIAS (IVA Considerado):</strong></td>
+                    <td colspan="9" class="text-right"><strong>GANANCIAS (IVA Considerado):</strong></td>
                     <td class="text-right">{{ $config->currency_simbol }}{{ number_format($resumen['total_ganancia_neta_con_iva'], 2) }}</td>
                 </tr>
                 @endif

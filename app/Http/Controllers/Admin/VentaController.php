@@ -786,7 +786,8 @@ class VentaController extends Controller
             'diferencia' => $totalVentas - $totalPagos,
             'total_ganancia_neta' => $totalGananciaNeta,
             'total_ganancia_neta_con_iva' => $totalGananciaNetaConIva,
-            'cantidad_ventas' => count($ventas)
+            'cantidad_ventas' => count($ventas),
+            'productos_vendidos' => Venta::resumenProductosVendidos($ventas),
         ];
 
         // Generar PDF
