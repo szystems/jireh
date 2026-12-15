@@ -30,6 +30,7 @@ class VentasExport implements FromCollection, WithHeadings
                 'Cliente' => $venta->cliente ? $venta->cliente->nombre : 'N/A',
                 'Vehículo' => $venta->vehiculo ? $venta->vehiculo->marca . ' ' . $venta->vehiculo->modelo . ' (' . $venta->vehiculo->placa . ')' : 'N/A',
                 'Tipo de Venta' => $venta->tipo_venta,
+                'Productos / servicios' => $venta->textoProductosVendidos(),
                 'Estado' => $venta->estado ? 'Activa' : 'Cancelada',
                 'Estado de Pago' => ucfirst($venta->estado_pago),
                 'Usuario' => $venta->usuario ? $venta->usuario->name : 'N/A',
@@ -46,6 +47,7 @@ class VentasExport implements FromCollection, WithHeadings
             'Cliente',
             'Vehículo',
             'Tipo de Venta',
+            'Productos / servicios',
             'Estado',
             'Estado de Pago',
             'Usuario',
@@ -97,7 +99,7 @@ class VentasExport implements FromCollection, WithHeadings
             $query->where('estado_pago', $request->estado_pago);
         }
 
-        return $query->with(['cliente', 'vehiculo', 'usuario', 'detalleVentas'])->get();
+        return $query->with(['cliente', 'vehiculo', 'usuario', 'detalleVentas.articulo'])->get();
     }
 
     private function calcularTotalVenta($venta)
